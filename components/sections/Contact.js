@@ -1,4 +1,4 @@
-import { Github, Linkedin, Mail, Globe } from 'lucide-react';
+import { Github, Linkedin, Mail, Globe, Download } from 'lucide-react';
 import { site } from '../../data/site';
 import Reveal from '../ui/Reveal';
 
@@ -51,6 +51,10 @@ export default function Contact() {
               <span className="truncate">Add email in data/site.js</span>
             </span>
           )}
+          <a href={site.cv.href} download={site.cv.filename} className={outlineButton}>
+            <Download size={16} />
+            Download CV
+          </a>
           {contact.portfolioUrl ? (
             <a href={contact.portfolioUrl} target="_blank" rel="noopener noreferrer" className={outlineButton}>
               <Globe size={16} />

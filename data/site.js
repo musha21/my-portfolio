@@ -39,6 +39,10 @@ export const site = {
     github: 'https://github.com/musha21',
     linkedin: 'https://linkedin.com/in/musha2021',
   },
+  cv: {
+    href: '/Mohamed-Musharaf-CV.pdf',
+    filename: 'Mohamed-Musharaf-CV.pdf',
+  },
   heroImages: {
     base: '/images/hero-base.webp',
     alternate: '/images/hero-alt.webp',

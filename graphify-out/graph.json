@@ -1374,7 +1374,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "components/sections/Hero.js",
-      "source_location": "L405",
+      "source_location": "L459",
       "weight": 1.0
     },
     {
@@ -3146,5 +3146,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "ecf441b70810c20f2279c38d009aba801dc0eaa5"
+  "built_at_commit": "6ebdd4881710605eebcc2a200e592a703bb6d60c"
 }

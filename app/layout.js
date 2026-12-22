@@ -52,9 +52,11 @@ export default function RootLayout({ children }) {
     <html lang="en" className={jetbrainsMono.variable} suppressHydrationWarning>
       <head>
         {process.env.NODE_ENV === 'development' ? (
-          <script dangerouslySetInnerHTML={{ __html: stripExtensionAttrs }} />
+          <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: stripExtensionAttrs }} />
         ) : null}
+        {/* Extensions inject their own <script> into <head>; React can pair it with this one by position. */}
         <script
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }}
         />
       </head>

@@ -1,7 +1,7 @@
 # Graph Report - nexus-cybernetics  (2026-12-22)
 
 ## Corpus Check
-- 22 files · ~195,080 words
+- 22 files · ~195,186 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 3, .css 1, .stackdump 1)
 

@@ -316,7 +316,7 @@
       "file_type": "code",
       "norm_label": "rootlayout()",
       "source_file": "app/layout.js",
-      "source_location": "L36"
+      "source_location": "L50"
     },
     {
       "id": "app_page",
@@ -1123,7 +1123,7 @@
       "file_type": "code",
       "norm_label": "viewport",
       "source_file": "app/layout.js",
-      "source_location": "L30"
+      "source_location": "L44"
     },
     {
       "id": "ref_next",
@@ -2410,13 +2410,24 @@
     },
     {
       "source": "app_layout",
+      "target": "app_layout_jetbrainsmono",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "app/layout.js",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "app_layout",
       "target": "app_layout_viewport",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/layout.js",
-      "source_location": "L30",
+      "source_location": "L44",
       "weight": 1.0
     },
     {
@@ -2427,18 +2438,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/layout.js",
-      "source_location": "L36",
-      "weight": 1.0
-    },
-    {
-      "source": "app_layout",
-      "target": "app_layout_jetbrainsmono",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "app/layout.js",
-      "source_location": "L4",
+      "source_location": "L50",
       "weight": 1.0
     },
     {

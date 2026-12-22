@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Download } from 'lucide-react';
 import { site } from '../../data/site';
 
 const CONVERGE_EPSILON = 0.5;
@@ -473,6 +473,14 @@ export default function Hero() {
               className="press inline-flex items-center justify-center w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 rounded-full border border-white/30 text-white font-semibold text-sm sm:text-base hover:bg-white/10 hover:border-white/60 transition-colors focus:outline-none focus:ring-2 focus:ring-white/40"
             >
               Contact Me
+            </a>
+            <a
+              href={site.cv.href}
+              download={site.cv.filename}
+              className="press inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2.5 sm:py-3.5 text-white/80 font-semibold text-sm sm:text-base underline-offset-4 hover:text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-full"
+            >
+              <Download size={16} aria-hidden="true" />
+              Download CV
             </a>
           </div>
 
