@@ -1,7 +1,7 @@
 export const experience = [
   {
-    role: 'Full-Stack Software Engineer',
-    company: 'Avenque Software',
+    role: 'Full Stack Software Engineer',
+    company: 'AVENQUE Pvt Ltd',
     period: 'Current',
     bullets: [
       'Develop and maintain web application features.',
@@ -11,9 +11,9 @@ export const experience = [
     ],
   },
   {
-    role: 'Full-Stack Software Engineer',
-    company: 'VSoft Technologies',
-    period: '2025 – July 2026',
+    role: 'Software Engineering Intern',
+    company: 'VSoft Technologies Pvt Ltd',
+    period: '2024 – 2025',
     bullets: [
       'Contributed to full-stack software development.',
       'Worked on frontend functionality and backend services.',

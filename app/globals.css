@@ -1,17 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap');
 @import "tailwindcss";
 
-@font-face {
-  font-family: 'Helvetica Neue Roman';
-  src: url('/fonts/HelveticaNeue-Roman.woff2') format('woff2'),
-       url('/fonts/HelveticaNeue-Roman.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --accent: 239, 68, 68;
 }
 
 * {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
   box-sizing: border-box;
 }
 
@@ -21,8 +16,13 @@ body {
   max-width: 100vw;
 }
 
-.font-helvetica-neue {
-  font-family: 'JetBrains Mono', monospace;
+html {
+  scroll-behavior: smooth;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(var(--accent), 0.8);
+  outline-offset: 3px;
 }
 
 /* Ken Burns Entrance */
@@ -36,7 +36,7 @@ body {
 }
 
 .animate-ken-burns {
-  animation: kenBurns 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: kenBurns 2.4s var(--ease-out) forwards;
 }
 
 /* Navbar Drop Animation */
@@ -53,11 +53,22 @@ body {
 
 .nav-drop {
   opacity: 0;
-  animation: navDrop 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+  animation: navDrop 0.8s var(--ease-out) 0.1s forwards;
 }
 
-/* Hero Content Rise Animation */
+/* Hero Content Rise Animation (blur only on larger screens; it is costly on phones) */
 @keyframes heroRise {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroRiseBlur {
   0% {
     opacity: 0;
     transform: translateY(26px);
@@ -72,7 +83,14 @@ body {
 
 .hero-rise {
   opacity: 0;
-  animation: heroRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: heroRise 0.85s var(--ease-out) forwards;
+}
+
+@media (min-width: 768px) {
+  .hero-rise {
+    animation-name: heroRiseBlur;
+    animation-duration: 0.95s;
+  }
 }
 
 .delay-eyebrow {
@@ -91,6 +109,93 @@ body {
   animation-delay: 0.7s;
 }
 
+/* Hero spotlight mask */
+@property --sx {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 50%;
+}
+
+@property --sy {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 30%;
+}
+
+.hero-spot {
+  --mx: -999px;
+  --my: -999px;
+  --spot-r: 260px;
+  --spot-stops: rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0.75) 60%,
+    rgba(0, 0, 0, 0.4) 75%, rgba(0, 0, 0, 0.12) 88%, rgba(0, 0, 0, 0) 100%;
+  --spot: radial-gradient(circle var(--spot-r) at var(--mx) var(--my), var(--spot-stops));
+  -webkit-mask-image: var(--spot);
+  mask-image: var(--spot);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.hero-spot.spot-off {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Same spotlight as the cursor version, scaled to the object-cover image (desktop 1600px wide ≈ 260px). */
+.hero-spot.spot-touch {
+  --spot-r: clamp(140px, max(16vw, 27vh), 260px);
+}
+
+.hero-spot.spot-static,
+.hero-spot.spot-drift {
+  --spot: radial-gradient(circle var(--spot-r) at var(--sx) var(--sy), var(--spot-stops));
+}
+
+/* Path circles the face, which sits near 48% / 30% at every aspect ratio. */
+@keyframes spotDrift {
+  0%,
+  100% {
+    --sx: 50%;
+    --sy: 30%;
+  }
+  25% {
+    --sx: 38%;
+    --sy: 24%;
+  }
+  50% {
+    --sx: 60%;
+    --sy: 36%;
+  }
+  75% {
+    --sx: 44%;
+    --sy: 40%;
+  }
+}
+
+.hero-spot.spot-drift {
+  animation: spotDrift 14s ease-in-out infinite;
+}
+
+.hero-spot.spot-paused {
+  animation-play-state: paused;
+}
+
+/* Mobile scroll cue */
+@keyframes cueBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+}
+
+.scroll-cue-icon {
+  animation: cueBounce 1.8s ease-in-out infinite;
+}
+
 /* SVG Statistics Arcs */
 @keyframes drawArc {
   from {
@@ -107,7 +212,6 @@ body {
   animation: drawArc 1.6s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
-/* Arc Dot Pop-in */
 @keyframes dotPop {
   0% {
     transform: scale(0.4);
@@ -130,7 +234,6 @@ body {
   animation: dotPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
-/* Arc Ring Infinite Pulse */
 @keyframes ringPulse {
   0% {
     transform: scale(1);
@@ -149,7 +252,6 @@ body {
   animation: ringPulse 2.8s ease-in-out infinite;
 }
 
-/* Arc Text Fade-in */
 @keyframes textFade {
   0% {
     opacity: 0;
@@ -163,14 +265,14 @@ body {
 
 .arc-text {
   opacity: 0;
-  animation: textFade 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: textFade 0.7s var(--ease-out) forwards;
 }
 
 /* Button Shine Effect */
 .cta-shine-btn {
   position: relative;
   overflow: hidden;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease;
 }
 
 .cta-shine-btn:hover {
@@ -192,6 +294,261 @@ body {
 
 .cta-shine-btn:hover .cta-shine-bar {
   transform: translateX(100%);
+}
+
+/* Press feedback */
+.press {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: 0.2s;
+  transition-timing-function: var(--ease-out);
+}
+
+.press:active {
+  transform: scale(0.97);
+}
+
+/* Scroll reveal (only hidden once JS has marked the document) */
+.js .reveal {
+  opacity: 0;
+  translate: 0 24px;
+  transition:
+    opacity 0.7s var(--ease-out) var(--reveal-delay, 0ms),
+    translate 0.7s var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+.js .reveal.is-visible {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Cards */
+.card-hover {
+  transition:
+    transform 0.35s var(--ease-out),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    background-color 0.35s ease;
+}
+
+@media (hover: hover) {
+  .card-hover:hover {
+    transform: translateY(-4px);
+    border-color: rgba(var(--accent), 0.45);
+    box-shadow: 0 24px 48px -24px rgba(var(--accent), 0.35);
+  }
+
+  .card-hover:hover .feature-item {
+    translate: 4px 0;
+    border-color: rgba(var(--accent), 0.9);
+  }
+
+  .chip:hover {
+    border-color: rgba(var(--accent), 0.5);
+    background-color: rgba(var(--accent), 0.1);
+    color: #ffffff;
+  }
+
+  .icon-nudge:hover .icon-nudge-target {
+    transform: translate(2px, -2px);
+  }
+}
+
+.feature-item {
+  transition:
+    translate 0.3s var(--ease-out),
+    border-color 0.3s ease;
+}
+
+.chip {
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.icon-nudge-target {
+  transition: transform 0.25s var(--ease-out);
+}
+
+/* Animated underline links */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  padding-bottom: 2px;
+  transition:
+    background-size 0.3s var(--ease-out),
+    color 0.2s ease;
+}
+
+.link-underline:hover,
+.link-underline:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* Navbar */
+.nav-pill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 30px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  translate: 0 -50%;
+  transition:
+    transform 0.4s var(--ease-out),
+    width 0.4s var(--ease-out),
+    opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.nav-shell {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.mobile-menu {
+  transition:
+    opacity 0.3s var(--ease-out),
+    visibility 0.3s;
+}
+
+.mobile-menu[data-open='false'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.mobile-menu-item {
+  transition:
+    opacity 0.4s var(--ease-out),
+    translate 0.4s var(--ease-out),
+    color 0.2s ease;
+}
+
+.mobile-menu[data-open='false'] .mobile-menu-item {
+  opacity: 0;
+  translate: 0 12px;
+}
+
+.burger-line {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 1.5px;
+  margin-top: -0.75px;
+  margin-left: -9px;
+  background: currentColor;
+  border-radius: 2px;
+  transition:
+    transform 0.3s var(--ease-out),
+    opacity 0.2s ease;
+}
+
+.burger-line:nth-child(1) {
+  transform: translateY(-6px);
+}
+
+.burger-line:nth-child(3) {
+  transform: translateY(6px);
+}
+
+[data-open='true'] > .burger-line:nth-child(1) {
+  transform: rotate(45deg);
+}
+
+[data-open='true'] > .burger-line:nth-child(2) {
+  opacity: 0;
+}
+
+[data-open='true'] > .burger-line:nth-child(3) {
+  transform: rotate(-45deg);
+}
+
+/* Scroll progress bar (CSS scroll-driven, no JS) */
+.scroll-progress {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 80;
+    pointer-events: none;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, #7f1d1d, rgb(var(--accent)));
+    animation: progressGrow linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes progressGrow {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Experience timeline */
+.timeline-item {
+  position: relative;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, rgba(var(--accent), 0.8), rgba(255, 255, 255, 0.15));
+  transform-origin: top;
+  transform: scaleY(1);
+}
+
+.js .reveal .timeline-item::before {
+  transform: scaleY(0);
+  transition: transform 0.9s var(--ease-out) calc(var(--reveal-delay, 0ms) + 150ms);
+}
+
+.js .reveal.is-visible .timeline-item::before {
+  transform: scaleY(1);
+}
+
+/* Approach step numbers */
+@keyframes stepPop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.step-num {
+  display: inline-block;
+}
+
+.js .reveal .step-num {
+  opacity: 0;
+}
+
+.js .reveal.is-visible .step-num {
+  animation: stepPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--reveal-delay, 0ms) + 200ms) forwards;
 }
 
 /* Portfolio section layout */
@@ -228,10 +585,6 @@ body {
   font-weight: 400;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 /* Accessibility & Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -243,6 +596,10 @@ html {
     scroll-behavior: auto !important;
   }
 
+  .scroll-progress {
+    animation-duration: auto !important;
+  }
+
   .nav-drop,
   .hero-rise,
   .arc-text {
@@ -252,8 +609,27 @@ html {
     animation: none !important;
   }
 
+  .js .reveal,
+  .js .reveal .step-num {
+    opacity: 1 !important;
+    translate: none !important;
+    animation: none !important;
+  }
+
+  .js .reveal .timeline-item::before {
+    transform: scaleY(1) !important;
+  }
+
   .animate-ken-burns {
     transform: scale(1) !important;
+    animation: none !important;
+  }
+
+  .hero-spot.spot-drift {
+    animation: none !important;
+  }
+
+  .scroll-cue-icon {
     animation: none !important;
   }
 
@@ -272,7 +648,8 @@ html {
     display: none !important;
   }
 
-  .cta-shine-btn:hover {
+  .cta-shine-btn:hover,
+  .card-hover:hover {
     transform: none !important;
   }
 

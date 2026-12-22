@@ -1,11 +1,21 @@
 export const skillGroups = [
   {
     title: 'Frontend Development',
-    items: ['React.js', 'Next.js', 'JavaScript', 'HTML5', 'CSS3', 'Tailwind CSS'],
+    items: [
+      'React.js',
+      'Next.js',
+      'React Native',
+      'Expo',
+      'Vite',
+      'JavaScript',
+      'HTML5',
+      'CSS3',
+      'Tailwind CSS',
+    ],
   },
   {
     title: 'Backend Development',
-    items: ['Java', 'Spring Boot', 'REST APIs', 'Authentication', 'API Integration'],
+    items: ['Java 21', 'Spring Boot', 'REST APIs', 'Authentication', 'API Integration'],
   },
   {
     title: 'Database & Tools',

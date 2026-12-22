@@ -1,39 +1,68 @@
+import { JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-mono',
+});
+
+const metaTitle = 'Mohamed Musharaf | Full-Stack Software Engineer & AI-Integrated Product Developer';
+const metaDescription =
+  'Full-Stack Software Engineer building end-to-end SaaS products, modern web applications, and AI-integrated solutions — from idea to production.';
+
 export const metadata = {
-  title: 'Mohammad Musharraf | Full-Stack Software Engineer & AI Engineer',
-  description:
-    'Full-Stack Software Engineer and AI Engineer building modern web applications, AI-powered solutions, and scalable digital products.',
+  title: metaTitle,
+  description: metaDescription,
   openGraph: {
-    title: 'Mohammad Musharraf | Full-Stack Software Engineer & AI Engineer',
-    description:
-      'Building Digital Products That Solve Real-World Problems. Full-stack engineering, AI solutions, and creative design.',
+    title: metaTitle,
+    description: metaDescription,
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Mohammad Musharraf | Full-Stack Software Engineer & AI Engineer',
-    description:
-      'Building Digital Products That Solve Real-World Problems. Full-stack engineering, AI solutions, and creative design.',
+    title: metaTitle,
+    description: metaDescription,
   },
+};
+
+// Dev only: browser extensions (e.g. Bitdefender) add these attributes before hydration and trigger mismatch warnings.
+const stripExtensionAttrs = `(() => {
+  const isExtAttr = (n) => n === 'bis_skin_checked' || n === 'bis_register' || n.startsWith('__processed_');
+  const clean = (el) => {
+    for (const { name } of [...el.attributes]) if (isExtAttr(name)) el.removeAttribute(name);
+  };
+  const observer = new MutationObserver((records) => {
+    for (const r of records) if (r.type === 'attributes' && isExtAttr(r.attributeName)) r.target.removeAttribute(r.attributeName);
+  });
+  observer.observe(document.documentElement, { attributes: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('*').forEach(clean));
+  window.addEventListener('load', () => setTimeout(() => observer.disconnect(), 3000));
+})();`;
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#000000',
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={jetbrainsMono.variable} suppressHydrationWarning>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap"
-          rel="stylesheet"
+        {process.env.NODE_ENV === 'development' ? (
+          <script dangerouslySetInnerHTML={{ __html: stripExtensionAttrs }} />
+        ) : null}
+        <script
+          dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }}
         />
       </head>
       <body
+        suppressHydrationWarning
         className="min-h-screen overflow-x-hidden bg-black tracking-[-0.02em] text-white antialiased selection:bg-red-900 selection:text-white"
-        style={{ fontFamily: "'JetBrains Mono', monospace" }}
       >
+        <div className="scroll-progress" aria-hidden="true" />
         {children}
       </body>
     </html>

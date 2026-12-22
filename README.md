@@ -1,4 +1,4 @@
-# Mohammad Musharraf — Portfolio
+# Mohamed Musharaf — Portfolio
 
 Dark cyber-aesthetic personal portfolio built with Next.js and Tailwind CSS.
 

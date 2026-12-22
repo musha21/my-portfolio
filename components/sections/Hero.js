@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { ChevronDown } from 'lucide-react';
 import { site } from '../../data/site';
+
+const CONVERGE_EPSILON = 0.5;
+// The 16:9 hero is cropped with object-cover, so on portrait screens it renders ~1.78x the viewport height wide.
+const HERO_IMAGE_SIZES = '(orientation: portrait) 178vh, 100vw';
 
 const degToRad = (deg) => (deg * Math.PI) / 180;
 const polarToCart = (cx, cy, r, angleDeg) => {
@@ -54,127 +60,222 @@ const computedArcs = ARC_LAYOUT.map((layout, i) => {
   };
 });
 
-function resolveImage(localPath, fallback) {
-  return localPath || fallback;
+function useCountUp(target, duration = 900) {
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    const end = Number(target) || 0;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setValue(end);
+      return undefined;
+    }
+
+    let frame = null;
+    let startTime = null;
+    const tick = (now) => {
+      if (startTime === null) startTime = now;
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(end * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    const delay = setTimeout(() => {
+      frame = requestAnimationFrame(tick);
+    }, 600);
+
+    return () => {
+      clearTimeout(delay);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [target, duration]);
+
+  return value;
+}
+
+function StatChip({ stat }) {
+  const value = useCountUp(stat.number);
+
+  return (
+    <div className="stat-chip flex-1 min-w-0 border border-white/15 bg-black/40 backdrop-blur-sm px-1.5 sm:px-2 py-3 text-center">
+      <p className="text-base sm:text-lg font-semibold text-white leading-none mb-1 tabular-nums">
+        {value}
+        <span className="text-[10px] sm:text-xs align-super">{stat.suffix}</span>
+      </p>
+      <p className="text-[9px] sm:text-[10px] uppercase tracking-wide text-white/60 leading-tight break-words">
+        {stat.label}
+      </p>
+    </div>
+  );
 }
 
 export default function Hero() {
+  const sectionRef = useRef(null);
   const gridRef = useRef(null);
   const maskLayerRef = useRef(null);
-  const [baseSrc, setBaseSrc] = useState(site.heroImages.baseFallback);
-  const [altSrc, setAltSrc] = useState(site.heroImages.alternateFallback);
-
-  const pointerRef = useRef({
-    targetMouseX: -999,
-    targetMouseY: -999,
-    currentMouseX: -999,
-    currentMouseY: -999,
-    targetGridX: 0,
-    targetGridY: 0,
-    currentGridX: 0,
-    currentGridY: 0,
-  });
 
   useEffect(() => {
-    const tryLocal = (path, fallback, setter) => {
-      const img = new Image();
-      img.onload = () => setter(path);
-      img.onerror = () => setter(fallback);
-      img.src = path;
-    };
+    const section = sectionRef.current;
+    const mask = maskLayerRef.current;
+    const grid = gridRef.current;
+    if (!section || !mask || !grid) return undefined;
 
-    tryLocal(site.heroImages.base, site.heroImages.baseFallback, setBaseSrc);
-    tryLocal(
-      site.heroImages.alternate,
-      site.heroImages.alternateFallback,
-      setAltSrc
-    );
-  }, []);
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  useEffect(() => {
-    const isTouchDevice =
-      'ontouchstart' in window ||
-      navigator.maxTouchPoints > 0 ||
-      window.matchMedia('(pointer: coarse)').matches;
-
-    if (isTouchDevice && maskLayerRef.current) {
-      const staticMask =
-        'radial-gradient(circle 320px at 70% 40%, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 35%, rgba(0,0,0,0.6) 65%, rgba(0,0,0,0) 100%)';
-      maskLayerRef.current.style.maskImage = staticMask;
-      maskLayerRef.current.style.webkitMaskImage = staticMask;
-      maskLayerRef.current.style.maskSize = '100% 100%';
-      maskLayerRef.current.style.webkitMaskSize = '100% 100%';
-      return;
+    if (!canHover || reducedMotion) {
+      mask.classList.remove('spot-off');
+      if (!canHover) mask.classList.add('spot-touch');
+      mask.classList.add(reducedMotion ? 'spot-static' : 'spot-drift');
     }
+    if (reducedMotion) return undefined;
 
-    const handlePointerMove = (e) => {
-      const { clientX, clientY } = e;
-      const width = window.innerWidth || 1;
-      const height = window.innerHeight || 1;
-
-      pointerRef.current.targetMouseX = clientX;
-      pointerRef.current.targetMouseY = clientY;
-
-      const normalizedX = clientX / width;
-      const normalizedY = clientY / height;
-      pointerRef.current.targetGridX = (normalizedX - 0.5) * 16;
-      pointerRef.current.targetGridY = (normalizedY - 0.5) * 16;
+    const p = {
+      targetMouseX: -999,
+      targetMouseY: -999,
+      currentMouseX: -999,
+      currentMouseY: -999,
+      targetGridX: 0,
+      targetGridY: 0,
+      currentGridX: 0,
+      currentGridY: 0,
     };
-
-    const handlePointerLeave = () => {
-      pointerRef.current.targetMouseX = -999;
-      pointerRef.current.targetMouseY = -999;
-      pointerRef.current.targetGridX = 0;
-      pointerRef.current.targetGridY = 0;
-    };
-
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('pointerleave', handlePointerLeave, { passive: true });
-
     let animId = null;
+    let inView = true;
+    let spotOff = canHover;
+    // Touch: 'drift' (CSS animation) -> 'follow' (finger) -> 'return' (ease back to the drift start) -> 'drift'.
+    let touchMode = 'drift';
+    let returnTimer = null;
+
+    const resumeDrift = () => {
+      clearTimeout(returnTimer);
+      mask.style.removeProperty('--mx');
+      mask.style.removeProperty('--my');
+      mask.classList.add('spot-drift');
+      touchMode = 'drift';
+    };
 
     const renderLoop = () => {
-      const p = pointerRef.current;
-
       p.currentMouseX += (p.targetMouseX - p.currentMouseX) * 0.1;
       p.currentMouseY += (p.targetMouseY - p.currentMouseY) * 0.1;
       p.currentGridX += (p.targetGridX - p.currentGridX) * 0.06;
       p.currentGridY += (p.targetGridY - p.currentGridY) * 0.06;
 
-      if (gridRef.current) {
-        gridRef.current.style.transform = `translate3d(${p.currentGridX.toFixed(2)}px, ${p.currentGridY.toFixed(2)}px, 0)`;
+      grid.style.transform = `translate3d(${p.currentGridX.toFixed(2)}px, ${p.currentGridY.toFixed(2)}px, 0)`;
+
+      const x = Math.round(p.currentMouseX);
+      const y = Math.round(p.currentMouseY);
+      const off = x < -500 || y < -500;
+      if (off !== spotOff) {
+        mask.classList.toggle('spot-off', off);
+        spotOff = off;
+      }
+      if (!off) {
+        mask.style.setProperty('--mx', `${x}px`);
+        mask.style.setProperty('--my', `${y}px`);
       }
 
-      if (maskLayerRef.current) {
-        const x = Math.round(p.currentMouseX);
-        const y = Math.round(p.currentMouseY);
+      const settled =
+        Math.abs(p.targetMouseX - p.currentMouseX) < CONVERGE_EPSILON &&
+        Math.abs(p.targetMouseY - p.currentMouseY) < CONVERGE_EPSILON &&
+        Math.abs(p.targetGridX - p.currentGridX) < CONVERGE_EPSILON &&
+        Math.abs(p.targetGridY - p.currentGridY) < CONVERGE_EPSILON;
 
-        if (x < -500 || y < -500) {
-          maskLayerRef.current.style.maskImage = 'none';
-          maskLayerRef.current.style.webkitMaskImage = 'none';
-        } else {
-          const maskVal = `radial-gradient(circle 260px at ${x}px ${y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 40%, rgba(0,0,0,0.75) 60%, rgba(0,0,0,0.40) 75%, rgba(0,0,0,0.12) 88%, rgba(0,0,0,0) 100%)`;
-          maskLayerRef.current.style.maskImage = maskVal;
-          maskLayerRef.current.style.webkitMaskImage = maskVal;
-          maskLayerRef.current.style.maskSize = '100% 100%';
-          maskLayerRef.current.style.webkitMaskSize = '100% 100%';
-        }
-      }
-
-      animId = requestAnimationFrame(renderLoop);
+      if (settled && touchMode === 'return') resumeDrift();
+      animId = settled ? null : requestAnimationFrame(renderLoop);
     };
 
-    animId = requestAnimationFrame(renderLoop);
+    const start = () => {
+      if (animId === null && inView) animId = requestAnimationFrame(renderLoop);
+    };
+
+    const handlePointerMove = (e) => {
+      if (!inView) return;
+      const top = section.getBoundingClientRect().top;
+      const width = window.innerWidth || 1;
+      const height = window.innerHeight || 1;
+
+      p.targetMouseX = e.clientX;
+      p.targetMouseY = e.clientY - top;
+      p.targetGridX = (e.clientX / width - 0.5) * 16;
+      p.targetGridY = (e.clientY / height - 0.5) * 16;
+      start();
+    };
+
+    const handlePointerLeave = () => {
+      p.targetMouseX = -999;
+      p.targetMouseY = -999;
+      p.targetGridX = 0;
+      p.targetGridY = 0;
+      start();
+    };
+
+    const handleTouch = (e) => {
+      const touch = e.touches[0];
+      if (!touch || !inView) return;
+      if (touchMode === 'drift') {
+        // Pick up from wherever the drift animation currently is so the spot doesn't jump.
+        const cs = getComputedStyle(mask);
+        p.currentMouseX = (parseFloat(cs.getPropertyValue('--sx')) / 100) * mask.clientWidth;
+        p.currentMouseY = (parseFloat(cs.getPropertyValue('--sy')) / 100) * mask.clientHeight;
+        mask.style.setProperty('--mx', `${Math.round(p.currentMouseX)}px`);
+        mask.style.setProperty('--my', `${Math.round(p.currentMouseY)}px`);
+        mask.classList.remove('spot-drift');
+      }
+      clearTimeout(returnTimer);
+      touchMode = 'follow';
+      p.targetMouseX = touch.clientX;
+      p.targetMouseY = touch.clientY - section.getBoundingClientRect().top;
+      start();
+    };
+
+    const handleTouchEnd = (e) => {
+      if (touchMode !== 'follow' || e.touches.length) return;
+      clearTimeout(returnTimer);
+      returnTimer = setTimeout(() => {
+        p.targetMouseX = mask.clientWidth * 0.5;
+        p.targetMouseY = mask.clientHeight * 0.3;
+        touchMode = 'return';
+        start();
+      }, 1200);
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      if (!canHover) mask.classList.toggle('spot-paused', !inView);
+      if (!inView && animId !== null) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+      if (!inView && touchMode !== 'drift') resumeDrift();
+    });
+    observer.observe(section);
+
+    if (canHover) {
+      window.addEventListener('pointermove', handlePointerMove, { passive: true });
+      document.documentElement.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+    } else {
+      section.addEventListener('touchstart', handleTouch, { passive: true });
+      section.addEventListener('touchmove', handleTouch, { passive: true });
+      section.addEventListener('touchend', handleTouchEnd, { passive: true });
+      section.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    }
 
     return () => {
-      if (animId) cancelAnimationFrame(animId);
+      if (animId !== null) cancelAnimationFrame(animId);
+      clearTimeout(returnTimer);
+      observer.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerleave', handlePointerLeave);
+      document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
+      section.removeEventListener('touchstart', handleTouch);
+      section.removeEventListener('touchmove', handleTouch);
+      section.removeEventListener('touchend', handleTouchEnd);
+      section.removeEventListener('touchcancel', handleTouchEnd);
     };
   }, []);
 
   return (
     <section
+      ref={sectionRef}
       className="relative w-full min-h-screen min-h-[100dvh] overflow-hidden bg-black select-none"
       aria-label="Hero Section"
     >
@@ -204,12 +305,16 @@ export default function Hero() {
       </div>
 
       <div className="absolute inset-0 z-10 overflow-hidden" aria-hidden="true">
-        <div
-          className="absolute inset-0 bg-[center_20%] sm:bg-center bg-cover animate-ken-burns will-change-transform scale-100"
-          style={{
-            backgroundImage: `url('${resolveImage(baseSrc, site.heroImages.baseFallback)}')`,
-          }}
-        />
+        <div className="absolute inset-0 animate-ken-burns will-change-transform">
+          <Image
+            src={site.heroImages.base}
+            alt=""
+            fill
+            priority
+            sizes={HERO_IMAGE_SIZES}
+            className="object-cover object-[center_20%] sm:object-center"
+          />
+        </div>
         <div className="absolute inset-0 bg-red-950/20 mix-blend-color" />
         <div className="absolute inset-0 bg-gradient-to-tr from-red-950/30 via-transparent to-black/30" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 sm:via-black/60 to-transparent" />
@@ -218,14 +323,15 @@ export default function Hero() {
 
       <div
         ref={maskLayerRef}
-        className="absolute inset-0 z-30 pointer-events-none overflow-hidden"
+        className="hero-spot spot-off absolute inset-0 z-30 pointer-events-none overflow-hidden"
         aria-hidden="true"
       >
-        <div
-          className="absolute inset-0 bg-[center_20%] sm:bg-center bg-cover"
-          style={{
-            backgroundImage: `url('${resolveImage(altSrc, site.heroImages.alternateFallback)}')`,
-          }}
+        <Image
+          src={site.heroImages.alternate}
+          alt=""
+          fill
+          sizes={HERO_IMAGE_SIZES}
+          className="object-cover object-[center_20%] sm:object-center"
         />
         <div className="absolute inset-0 bg-red-900/10 mix-blend-color" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 sm:via-black/50 to-transparent" />
@@ -341,7 +447,7 @@ export default function Hero() {
             {site.pitch}
           </p>
 
-          <p className="hero-rise delay-paragraph hidden sm:block text-sm text-white/70 leading-relaxed mb-6 sm:mb-8 font-light max-w-md">
+          <p className="hero-rise delay-paragraph text-xs sm:text-sm text-white/70 leading-relaxed mb-4 sm:mb-8 font-light max-w-md line-clamp-2 sm:line-clamp-none">
             {site.shortBio}
           </p>
 
@@ -350,18 +456,7 @@ export default function Hero() {
             aria-label="Key stats"
           >
             {site.heroStats.map((stat) => (
-              <div
-                key={stat.label}
-                className="flex-1 min-w-0 border border-white/15 bg-black/40 backdrop-blur-sm px-1.5 sm:px-2 py-2.5 text-center"
-              >
-                <p className="text-sm sm:text-base font-semibold text-white leading-none mb-1">
-                  {stat.number}
-                  <span className="text-[10px] sm:text-xs align-super">{stat.suffix}</span>
-                </p>
-                <p className="text-[8px] sm:text-[9px] uppercase tracking-wide text-white/60 leading-tight break-words">
-                  {stat.label}
-                </p>
-              </div>
+              <StatChip key={stat.label} stat={stat} />
             ))}
           </div>
 
@@ -375,11 +470,20 @@ export default function Hero() {
             </a>
             <a
               href="#contact"
-              className="inline-flex items-center justify-center w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 rounded-full border border-white/30 text-white font-semibold text-sm sm:text-base hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-white/40"
+              className="press inline-flex items-center justify-center w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-3.5 rounded-full border border-white/30 text-white font-semibold text-sm sm:text-base hover:bg-white/10 hover:border-white/60 transition-colors focus:outline-none focus:ring-2 focus:ring-white/40"
             >
               Contact Me
             </a>
           </div>
+
+          <a
+            href="#about"
+            className="hero-rise delay-cta scroll-cue md:hidden mt-4 mx-auto flex w-fit flex-col items-center gap-0.5 text-[10px] uppercase tracking-[0.2em] text-white/50"
+            aria-label="Scroll to About section"
+          >
+            Scroll
+            <ChevronDown size={16} className="scroll-cue-icon" />
+          </a>
         </div>
       </div>
     </section>
